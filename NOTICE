@@ -1,0 +1,5 @@
+Copyright 2026 Exowatt, Inc.
+
+Original TALIA Band source is licensed under Apache-2.0. The vendored fixed-point libopus subset in `firmware/vendor/opus/` is licensed separately under BSD-3-Clause; retain `firmware/vendor/opus/COPYING` and `firmware/vendor/opus/AUTHORS` with it.
+
+The XIAO board support package and other build-time tools are obtained separately from their respective vendors; this repository does not redistribute those SDKs.

@@ -1,0 +1,252 @@
+# TALIA Band v4: technical parts data, dimensions and build sequence.
+# The fit checker reads the technical dimensions and limits below.
+#
+# Fields
+#   id        letter used by the build steps
+#   name      what the part is
+#   spec      part or manufacturing specification, including selected vendor/model details
+#   qty_unit  quantity or length required per Band
+#   step      build step(s) that use it (see `steps` at the end)
+#   dims      key dimensions in mm (datasheet unless tagged est.)
+#   fit       how it fits the v4 pod (hardware/cad/check_v4_fit.py reads `dims` and `fit_limits`)
+
+parts:
+  # ---------------------------------------------------------------- electronics
+  - id: A
+    name: "MCU board"
+    spec: "Seeed Studio XIAO nRF52840 Sense, SKU 102010469 (or tape-and-reel SKU, same board). nRF52840, BQ25101 charger (P0.13 high-Z = 50 mA), SGM2040 3.3 V LDO (250 mA, 280 mA min limit), MSM261D3526H1CPM top-port PDM mic, RGB user LED, LSM6DS3TR-C IMU, 2 MB QSPI flash, USB-C"
+    qty_unit: 1
+    step: [S1, S5, S7, S10]
+    dims: {pcb: [20.955, 17.78, 1.24], usb_c: {w: 8.94, h_above_pcb: 3.21, overhang: 1.53}, stack_h: 4.45,
+           shield: {x: [6.9, 17.5], y_half: 6.3, h: 2.0},
+           user_led_xy: [2.79, 14.605], chg_led_xy: [0.635, 14.605], mic_port_xy: [19.41, 14.43],
+           bat_plus_xy: [10.16, 4.445], bat_minus_xy: [8.255, 4.445], bat_pad: [1.016, 2.032],
+           usb_shell_legs_x: [1.08, 5.27], castellation_pitch: 2.54}
+    dims_note: "xy = (from the USB-end PCB edge, from the D0-D6 long edge), Seeed 3D model + OPL KiCad v1.3"
+    link: https://www.seeedstudio.com/Seeed-XIAO-BLE-Sense-nRF52840-p-5253.html
+
+  - id: B
+    name: "LiPo cell, 150 mAh, protected"
+    spec: "TinyCircuits ASR00003 (Hondark TY502020), 3.7 V 150 mAh, DW01+8205A protection, JST-SH 1.0 mm lead (connector cut off, leads soldered direct to the XIAO BAT pads). Charge 75 mA std / 150 mA max; discharge 150 mA max; IR <= 310 mOhm; 3.77 g"
+    qty_unit: 1
+    step: [S2, S7, S10]
+    dims: {l: 20.0, w: 20.0, t: 5.0, tol_l: 3.0, tol_w: 2.0, tol_t: 0.5, lead_len: 25.0, lead_tol: 10.0}
+    fit_limits:   # bay sized for the max W and T (v4); the +3 mm L tolerance cannot fit a 42/43 mm pod
+      v4: {l_max: 20.3, w_max: 22.0, t_max: 5.5}     # cell sunk 0.6 mm into the caseback
+      v4c: {l_max: 20.4, w_max: 22.0, t_max: 5.1}     # pod +1 mm, cell flat on the caseback
+    fit_note: "talia_band_v4.py layout.json cell_bay.l_accept / w_accept / t_accept; short or narrow cells get a foam shim (+Y end, +X side), max cells are gripped by the caseback crush ribs (v4)"
+    link: https://tinycircuits.com/products/lithium-ion-polymer-battery-3-7v-150mah
+
+  - id: C
+    name: "Side button"
+    spec: "SparkFun COM-10791 right-angle THT tactile switch (drawing SW016), 12 V 50 mA. Legs cut to 0.8 mm stubs, wires soldered to the stubs. Sits beside the XIAO end in the v4 CAD, stubs in a caseback pocket"
+    qty_unit: 1
+    step: [S2, S6, S10]
+    dims: {face_w: 7.4, face_h: 4.3, depth: 4.3, depth_note: "4.3 per SparkFun listing; drawing is ambiguous (est. up to 6.75)",
+           actuator: [3.0, 1.5], legs: "4, pointing down, signal pitch 5.0, mounting pitch 7.0 splaying to 8.5"}
+    link: https://www.sparkfun.com/right-angle-tactile-button.html
+
+  - id: D
+    name: "Haptic motor, 4 x 10 mm ERM"
+    spec: "INEED IND-Y0410-41901-1 (spec LL-3-J-16001 A.3). 3.0 V rated, 2.2-3.6 V operating, 14,000 +/-2,500 rpm, <= 60 mA rated, <= 90 mA stall, <= 1.7 V start, 41 ohm +/-20 %, 0.63 g, 20 mm axial rear leads (red +)"
+    qty_unit: 1
+    step: [S2, S6, S10]
+    dims: {can_d: 4.0, can_l: 10.0, overall_l: 14.8, overall_tol: 0.3, weight_r: 1.9, weight_l: 4.0, lead_len: 20.0}
+    link: https://www.digikey.com/en/products/detail/ineed-motor/IND-Y0410-41901-1/21840088
+
+  - id: E
+    name: "Motor driver MOSFET"
+    spec: "AO3400A N-MOSFET, SOT-23 (pin 1 G, 2 S, 3 D). 30 V, Vth 0.65-1.45 V, RDS(on) <= 48 mOhm at 2.5 V, Ciss 630 pF. Replaces the MMBT2222A/2N2222"
+    qty_unit: 1
+    step: [S4]
+    dims: {body: [2.9, 1.3, 1.0], with_leads_w: 2.4}
+    link: https://www.aosmd.com/res/datasheets/AO3400A.pdf
+
+  - id: F
+    name: "Flyback diode"
+    spec: "1N4148WS, SOD-323 (cathode band), 75 V, 150 mA. Across the motor, cathode to 3V3"
+    qty_unit: 1
+    step: [S4]
+    dims: {body: [1.7, 1.25, 0.9], with_leads_l: 2.5}
+
+  - id: G
+    name: "Gate resistor"
+    spec: "100 ohm 1 % 0603 thick film (P0.28 to AO3400A gate)"
+    qty_unit: 1
+    step: [S4]
+    dims: {body: [1.6, 0.8, 0.45]}
+
+  - id: H
+    name: "Gate pull-down"
+    spec: "100 kohm 1 % 0603 thick film (gate to source; keeps the motor off while P0.28 floats at reset/DFU)"
+    qty_unit: 1
+    step: [S4]
+    dims: {body: [1.6, 0.8, 0.45]}
+
+  # ---------------------------------------------------------------- wire and insulation
+  - id: I
+    name: "Hook-up wire, 30 AWG silicone"
+    spec: "30 AWG stranded silicone, OD <= 0.6 mm, red / black / yellow / blue (e.g. Adafruit 30 AWG silicone packs). For D1, D2, 3V3, GND and SW1; total about 0.15 m per Band"
+    qty_unit: "0.15 m"
+    step: [S5, S6]
+    dims: {od_max: 0.6}
+
+  - id: J
+    name: "Thin wire for the under-XIAO battery run"
+    spec: "30 AWG Kynar (PTFE/PVDF) wire-wrap wire, OD 0.5 mm, red + black. Only if a cut cell lead is shorter than 25 mm (lead is 25 +/-10 mm)"
+    qty_unit: "0.06 m"
+    step: [S7]
+    dims: {od: 0.5}
+
+  - id: K
+    name: "Kapton tape"
+    spec: "Polyimide tape 0.06 mm, 6 mm and 10 mm wide. Covers the XIAO underside (all but the BAT pads), the cell corner under the lead, the switch stubs and the driver module seam"
+    qty_unit: "0.1 m"
+    step: [S7, S8]
+    dims: {t: 0.06, w: [6, 10]}
+
+  - id: L
+    name: "Heat-shrink, small"
+    spec: "3:1 adhesive-lined 1.6 mm (1/16 in), recovers to 0.53 mm. One sleeve per wire joint (switch stubs, motor leads, splices); 6-8 pieces of 5 mm per Band"
+    qty_unit: "40 mm"
+    step: [S4, S6]
+    dims: {d: 1.6, recovered: 0.53}
+
+  - id: M
+    name: "Heat-shrink, module"
+    spec: "3:1 adhesive-lined 4.8 mm (3/16 in), recovers to 1.6 mm. One 12 mm sleeve around the driver module"
+    qty_unit: "12 mm"
+    step: [S4]
+    dims: {d: 4.8, recovered: 1.6}
+
+  - id: N
+    name: "Light-block sleeve"
+    spec: "Black heat-shrink 2.4 mm (3/32 in), 3 mm long, over the bottom of the light pipe so the red charge LED (0.9 mm away) cannot light the REC window"
+    qty_unit: "3 mm"
+    step: [S9]
+    dims: {d: 2.4}
+
+  - id: O
+    name: "Solder"
+    spec: "0.3-0.5 mm rosin-core solder (Sn63Pb37 or SAC305)"
+    qty_unit: "0.3 m"
+    step: [S4, S5, S6, S7]
+    dims: {d: [0.3, 0.5]}
+
+  - id: P
+    name: "Flux"
+    spec: "No-clean flux pen or gel (needed for the flat lap joints on the BAT pads and the switch stubs)"
+    qty_unit: "a little"
+    step: [S4, S5, S6, S7]
+    dims: {}
+
+  # ---------------------------------------------------------------- optics, acoustics, adhesives
+  - id: Q
+    name: "REC light pipe"
+    spec: "1.5 mm PMMA end-glow optical fibre, cut 3.5 mm per Band, ends cut square with a hot blade"
+    qty_unit: "3.5 mm"
+    step: [S9]
+    dims: {d: 1.5, l: 2.7}
+    fit: "LED top to the underside of the REC window flange (layout.json light.pipe_l)"
+
+  - id: R
+    name: "Mic acoustic mesh"
+    spec: "500 x 500 mesh 316 stainless cloth (0.025 mm wire, about 0.05 mm thick) or an acoustic membrane (SAATI Acoustex 032), 4 x 4 mm patch behind the 3-slot grille"
+    qty_unit: "4 x 4 mm"
+    step: [S9]
+    dims: {patch: [4, 4], t: 0.05}
+
+  - id: S
+    name: "Caseback adhesive"
+    spec: "3M 9474LE (0.17 mm, 300LSE acrylic transfer tape; bonds PLA/PETG/PA12). Cut into 0.5 mm strips for the 0.55 mm seat ledge (about 140 mm per Band); the shell seat is 0.17 mm deeper so the caseback sits flush. The design note says 0.25 mm VHB-class; 9474LE at 0.17 mm is the nearest LSE transfer tape (93020LE is 0.20 mm). Not under the cell: the cell is held by the caseback pocket/crush ribs and RTV dots"
+    qty_unit: "140 mm x 0.5 mm"
+    step: [S10, S11]
+    dims: {t: 0.17}
+
+  - id: T
+    name: "Internal fixing adhesive"
+    spec: "Neutral-cure RTV silicone (non-corrosive) for the XIAO, switch cradle and motor cradle; removable for service. Keep it off the motor's eccentric weight"
+    qty_unit: "0.2 ml"
+    step: [S10]
+    dims: {}
+
+  # ---------------------------------------------------------------- enclosure (in-house)
+  - id: U
+    name: "Shell"
+    spec: "hardware/cad/out_v4/shell.stl, printed in black PETG or PLA at 0.12 mm layers; v4c (out_v4c/) is the 1 mm longer alternative"
+    qty_unit: 1
+    step: [S3, S10]
+    dims: {envelope: [29.02, 41.97, 7.4], envelope_v4c: [29.02, 42.97, 7.4]}
+
+  - id: V
+    name: "Caseback with strap tunnels"
+    spec: "hardware/cad/out_v4/caseback.stl, same printer and material, flat, 100 % infill"
+    qty_unit: 1
+    step: [S3, S11]
+    dims: {plate_t: 0.9, tunnel: [20.8, 2.0], thin_floors: "0.3 under the cell pocket (v4) and the switch-leg pocket, 0.4 under the lead channel"}
+
+  - id: W
+    name: "Button cap"
+    spec: "hardware/cad/out_v4/button_cap_print_thin.stl / _nominal.stl / _thick.stl (flange 0.545 / 0.645 / 0.745 mm, flange-down for printing; button_cap.stl is the assembly-positioned copy), PLA/PETG (or SLA). 0.05 mm pre-gap to the actuator; print all three, keep the one with a crisp click"
+    qty_unit: 1
+    step: [S3, S10]
+    dims: {plug: [1.2, 6.0, 2.2], flange: [0.645, 7.2, 3.0], flange_variants: [0.545, 0.645, 0.745], wall_hole: [6.5, 2.7]}
+
+  - id: X
+    name: "REC window"
+    spec: "hardware/cad/out_v4/light_window.stl in clear/translucent PETG (or clear SLA): Ø1.6 plug through a Ø1.8 printed hole, Ø2.4 flange under the roof; the light pipe butts under the flange (RTV dot centres it)"
+    qty_unit: 1
+    step: [S3, S9]
+    dims: {plug_d: 1.6, flange: [2.4, 0.4], hole_d: 1.8}
+
+  - id: Y
+    name: "Filament"
+    spec: "PETG or PLA, black, 1.75 mm (about 8 g per enclosure set incl. supports) + clear PETG for the window"
+    qty_unit: "8 g"
+    step: [S3]
+    dims: {}
+
+  # ---------------------------------------------------------------- wearing and charging
+  - id: Z
+    name: "Strap"
+    spec: "StrapHabit hook-and-loop single-pass 20 mm (1.5 mm nylon, threads through the caseback tunnels)"
+    qty_unit: 1
+    step: [S12]
+    dims: {w: 20.0, t: 1.5}
+    link: https://straphabit.com/products/hook-and-loop-single-pass-watch-straps
+
+  - id: AA
+    name: "USB-C cable"
+    spec: "USB-A or USB-C to USB-C, data-capable (firmware flashing), 1 m. One per Band for its wearer"
+    qty_unit: 1
+    step: [S1, S12]
+    dims: {}
+
+  # ---------------------------------------------------------------- bench (not in the Band)
+  - id: AB
+    name: "SWD recovery probe"
+    spec: "Raspberry Pi Pico running debugprobe, plus pogo/needle probes for the XIAO SWD pads"
+    qty_unit: 0
+    step: [S1]
+    dims: {}
+
+  - id: AC
+    name: "Power profiler"
+    spec: "Nordic PPK2 (verify the power figures in the report: off, idle, recording, haptic)"
+    qty_unit: 0
+    step: [S8]
+    dims: {}
+
+steps:
+  S1: Flash and test the firmware on each bare XIAO over USB (UF2), before any soldering
+  S2: Incoming inspection - measure every cell (L, W, T), one switch (depth incl. actuator; where the rear pegs sit) and one motor (overall length); reject cells outside fit_limits for the printed variant
+  S3: Print shell, caseback, button cap (three flange variants) and REC window
+  S4: Build the driver module - AO3400A + 100R + 100k + 1N4148WS dead-bugged, heat-shrunk as one piece
+  S5: Wire the XIAO top-side pads - D1, D2 (D0-D6 edge), 3V3, GND (5V/GND/3V3 edge)
+  S6: Wire the switch stubs and the motor leads to the module
+  S7: Battery - meter-check polarity, Kapton the XIAO underside, cut and solder ONE cell lead at a time to BAT+/BAT-
+  S8: Bench test - charge LED, 50 mA charge current, button wake from System OFF, haptic, REC LED, BLE
+  S9: Light pipe (with light-block sleeve) and mic mesh into the shell
+  S10: Assemble into the shell (XIAO, cell, switch, motor, module, cap)
+  S11: Close the caseback with the adhesive strips
+  S12: Thread the strap; final functional test

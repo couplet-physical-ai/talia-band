@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware-and-emulator:
+    name: Firmware host tests, emulator, and fixtures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          enable-cache: true
+          cache-dependency-glob: ".github/workflows/ci.yml"
+      - name: Firmware host tests (gcc, ASan + UBSan)
+        run: firmware/band/host/run_tests.sh
+      - name: Emulator pytest
+        run: uv run --no-project --python 3.12 --with pytest pytest tools/band-emulator/tests -q
+      - name: Verify protocol fixtures
+        run: python3 tools/band-emulator/gen_fixtures.py --check
+
+  xiao-firmware:
+    name: XIAO nRF52840 Sense firmware build (Linux, never flashed)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ARDUINO_CLI_VERSION: "1.6.0"
+      SEEED_NRF52_VERSION: "1.1.13"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          enable-cache: true
+          cache-dependency-glob: "firmware/band/xiao/setup_toolchain.sh"
+      - name: Install pinned XIAO toolchain
+        run: firmware/band/xiao/setup_toolchain.sh
+      - name: Compile firmware (never flashes device)
+        run: firmware/band/xiao/build.sh
